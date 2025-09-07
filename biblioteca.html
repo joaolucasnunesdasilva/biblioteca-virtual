@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Biblioteca Virtual</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f7f7f7;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 20px;
+    }
+    #filtros-container {
+      max-width: 700px;
+      margin: 0 auto 20px auto;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 16px;
+      color: #333;
+    }
+    #pesquisa-container {
+      max-width: 400px;
+      margin: 0 auto 30px auto;
+      text-align: center;
+    }
+    #pesquisa {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+    #controle-paginacao {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    #livros-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .livro {
+      background-color: white;
+      border: 1px solid #ddd;
+      padding: 15px;
+      width: 220px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      border-left: 5px solid transparent;
+      transition: transform 0.2s;
+    }
+    .livro:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .livro.lid { border-left-color: #0077cc; }
+    .livro.eid { border-left-color: #28a745; }
+    .livro.oid { border-left-color: #ffc107; }
+    .livro h3 { margin: 0 0 10px; }
+    .livro p { margin: 5px 0; color: #555; }
+    .tipo { margin-top: 10px; font-weight: bold; color: #333; }
+    .paginacao { text-align: center; margin-top: 20px; }
+    .paginacao button { margin: 0 5px; padding: 5px 10px; }
+  </style>
+</head>
+<body>
+  <h1>Biblioteca Virtual</h1>
+
+  <div id="filtros-container" aria-label="Filtros por tipo">
+    <label><input type="checkbox" value="LID" checked /> Livros para leitura local (LID)</label>
+    <label><input type="checkbox" value="EID" checked /> Livros para empréstimo (EID)</label>
+    <label><input type="checkbox" value="OID" checked /> Outros (OID)</label>
+  </div>
+
+  <div id="pesquisa-container">
+    <input type="text" id="pesquisa" placeholder="Pesquisar por título, autor, gênero ou tipo..." aria-label="Pesquisar livros" />
+  </div>
+
+  <div id="controle-paginacao">
+    <label for="itensPorPagina">Mostrar:</label>
+    <select id="itensPorPagina">
+      <option value="5">5</option>
+      <option value="10" selected>10</option>
+      <option value="20">20</option>
+    </select>
+    livros por página
+  </div>
+
+  <div id="livros-container"></div>
+  <div class="paginacao" id="paginacao"></div>
+
+  <script>
+const livros = [
+
+  { "titulo": "Harry Potter e a Pedra Filosofal", "autor": "J.K. Rowling", "ano": 1997, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "Harry Potter e a Câmara Secreta", "autor": "J.K. Rowling", "ano": 1998, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "Harry Potter e o Prisioneiro de Azkaban", "autor": "J.K. Rowling", "ano": 1999, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "Harry Potter e o Cálice de Fogo", "autor": "J.K. Rowling", "ano": 2000, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "Harry Potter e a Ordem da Fênix", "autor": "J.K. Rowling", "ano": 2003, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "Harry Potter e o Enigma do Príncipe", "autor": "J.K. Rowling", "ano": 2005, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "Harry Potter e as Relíquias da Morte", "autor": "J.K. Rowling", "ano": 2007, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "Animais Fantásticos e Onde Habitam", "autor": "J.K. Rowling", "ano": 2001, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "O Senhor dos Anéis: A Sociedade do Anel", "autor": "J.R.R. Tolkien", "ano": 2001, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "O Senhor dos Anéis: As Duas Torres", "autor": "J.R.R. Tolkien", "ano": 2002, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "O Senhor dos Anéis: O Retorno do Rei", "autor": "J.R.R. Tolkien", "ano": 2003, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "O Hobbit", "autor": "J.R.R. Tolkien", "ano": 2012, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "As Crônicas de Nárnia: O Leão, a Feiticeira e o Guarda-Roupa", "autor": "C.S. Lewis", "ano": 2005, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "Jogos Vorazes", "autor": "Suzanne Collins", "ano": 2008, "genero": "Distopia", "tipoID": "EID" },
+  { "titulo": "Em Chamas", "autor": "Suzanne Collins", "ano": 2009, "genero": "Distopia", "tipoID": "OID" },
+  { "titulo": "A Esperança", "autor": "Suzanne Collins", "ano": 2010, "genero": "Distopia", "tipoID": "LID" },
+  { "titulo": "A Cantiga dos Pássaros e das Serpentes", "autor": "Suzanne Collins", "ano": 2020, "genero": "Distopia", "tipoID": "EID" },
+  { "titulo": "Divergente", "autor": "Veronica Roth", "ano": 2011, "genero": "Distopia", "tipoID": "OID" },
+  { "titulo": "Insurgente", "autor": "Veronica Roth", "ano": 2012, "genero": "Distopia", "tipoID": "LID" },
+  { "titulo": "Convergente", "autor": "Veronica Roth", "ano": 2013, "genero": "Distopia", "tipoID": "EID" },
+  { "titulo": "Quatro", "autor": "Veronica Roth", "ano": 2014, "genero": "Distopia", "tipoID": "OID" },
+  { "titulo": "A Culpa é das Estrelas", "autor": "John Green", "ano": 2012, "genero": "Romance Juvenil", "tipoID": "LID" },
+  { "titulo": "Quem é Você, Alasca?", "autor": "John Green", "ano": 2005, "genero": "Romance Juvenil", "tipoID": "EID" },
+  { "titulo": "Cidades de Papel", "autor": "John Green", "ano": 2008, "genero": "Romance Juvenil", "tipoID": "OID" },
+  { "titulo": "O Teorema Katherine", "autor": "John Green", "ano": 2006, "genero": "Romance Juvenil", "tipoID": "LID" },
+  { "titulo": "Tartarugas Até Lá Embaixo", "autor": "John Green", "ano": 2017, "genero": "Romance Juvenil", "tipoID": "EID" },
+  { "titulo": "A Menina que Roubava Livros", "autor": "Markus Zusak", "ano": 2005, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "O Caçador de Pipas", "autor": "Khaled Hosseini", "ano": 2003, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "A Cidade do Sol", "autor": "Khaled Hosseini", "ano": 2007, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "E o Vento Levou", "autor": "Margaret Mitchell", "ano": 1990, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "Mil Sóis Resplandecentes", "autor": "Khaled Hosseini", "ano": 2007, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "O Silmarillion", "autor": "J.R.R. Tolkien", "ano": 1999, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "O Código Da Vinci", "autor": "Dan Brown", "ano": 2003, "genero": "Suspense", "tipoID": "OID" },
+  { "titulo": "Anjos e Demônios", "autor": "Dan Brown", "ano": 2000, "genero": "Suspense", "tipoID": "LID" },
+  { "titulo": "O Símbolo Perdido", "autor": "Dan Brown", "ano": 2009, "genero": "Suspense", "tipoID": "EID" },
+  { "titulo": "Inferno", "autor": "Dan Brown", "ano": 2013, "genero": "Suspense", "tipoID": "OID" },
+  { "titulo": "Origem", "autor": "Dan Brown", "ano": 2017, "genero": "Suspense", "tipoID": "LID" },
+  { "titulo": "O Morro dos Ventos Uivantes", "autor": "Emily Brontë", "ano": 2000, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Torto Arado", "autor": "Itamar Vieira Junior", "ano": 2019, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "Salvar o Fogo", "autor": "Itamar Vieira Junior", "ano": 2024, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "Tudo é Rio", "autor": "Carla Madeira", "ano": 2014, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "A Natureza da Mordida", "autor": "Carla Madeira", "ano": 2021, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "A Vida Invisível de Addie LaRue", "autor": "V.E. Schwab", "ano": 2020, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "É Assim que Acaba", "autor": "Colleen Hoover", "ano": 2016, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "É Assim que Começa", "autor": "Colleen Hoover", "ano": 2022, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "Verity", "autor": "Colleen Hoover", "ano": 2018, "genero": "Suspense", "tipoID": "LID" },
+  { "titulo": "Talvez um Dia", "autor": "Colleen Hoover", "ano": 2014, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Novembro, 9", "autor": "Colleen Hoover", "ano": 2015, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "Pequeno Manual Antirracista", "autor": "Djamila Ribeiro", "ano": 2019, "genero": "Ensaio", "tipoID": "LID" },
+  { "titulo": "Lugar de Fala", "autor": "Djamila Ribeiro", "ano": 2017, "genero": "Ensaio", "tipoID": "EID" },
+  { "titulo": "Quem Tem Medo do Feminismo Negro?", "autor": "Djamila Ribeiro", "ano": 2018, "genero": "Ensaio", "tipoID": "OID" },
+  { "titulo": "Pequeno Manual de Sociologia", "autor": "Djamila Ribeiro", "ano": 2021, "genero": "Ensaio", "tipoID": "LID" },
+  { "titulo": "Americanah", "autor": "Chimamanda Ngozi Adichie", "ano": 2013, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Meio Sol Amarelo", "autor": "Chimamanda Ngozi Adichie", "ano": 2006, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "Sejamos Todos Feministas", "autor": "Chimamanda Ngozi Adichie", "ano": 2014, "genero": "Ensaio", "tipoID": "LID" },
+  { "titulo": "Notas sobre o Luto", "autor": "Chimamanda Ngozi Adichie", "ano": 2020, "genero": "Memórias", "tipoID": "EID" },
+   { "titulo": "O Conto da Aia", "autor": "Margaret Atwood", "ano": 2017, "genero": "Distopia", "tipoID": "OID" },
+  { "titulo": "Os Testamentos", "autor": "Margaret Atwood", "ano": 2019, "genero": "Distopia", "tipoID": "LID" },
+  { "titulo": "Beloved", "autor": "Toni Morrison", "ano": 1990, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Amada", "autor": "Toni Morrison", "ano": 1993, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "Paraíso", "autor": "Toni Morrison", "ano": 1997, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "Amor", "autor": "Toni Morrison", "ano": 2003, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Deus Ajude a Criança", "autor": "Toni Morrison", "ano": 2015, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "O Pintassilgo", "autor": "Donna Tartt", "ano": 2013, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "O Segredo", "autor": "Rhonda Byrne", "ano": 2006, "genero": "Autoajuda", "tipoID": "EID" },
+  { "titulo": "O Poder", "autor": "Rhonda Byrne", "ano": 2010, "genero": "Autoajuda", "tipoID": "OID" },
+  { "titulo": "O Herói", "autor": "Rhonda Byrne", "ano": 2013, "genero": "Autoajuda", "tipoID": "LID" },
+  { "titulo": "A Magia", "autor": "Rhonda Byrne", "ano": 2012, "genero": "Autoajuda", "tipoID": "EID" },
+  { "titulo": "A Coragem de Ser Imperfeito", "autor": "Brené Brown", "ano": 2012, "genero": "Autoajuda", "tipoID": "OID" },
+  { "titulo": "A Coragem para Liderar", "autor": "Brené Brown", "ano": 2018, "genero": "Autoajuda", "tipoID": "LID" },
+  { "titulo": "Mais Forte do que Nunca", "autor": "Brené Brown", "ano": 2015, "genero": "Autoajuda", "tipoID": "EID" },
+  { "titulo": "Mindset: A Nova Psicologia do Sucesso", "autor": "Carol S. Dweck", "ano": 2006, "genero": "Psicologia", "tipoID": "OID" },
+  { "titulo": "Essencialismo", "autor": "Greg McKeown", "ano": 2014, "genero": "Produtividade", "tipoID": "LID" },
+  { "titulo": "A Única Coisa", "autor": "Gary Keller", "ano": 2013, "genero": "Produtividade", "tipoID": "EID" },
+  { "titulo": "Pai Rico, Pai Pobre", "autor": "Robert Kiyosaki", "ano": 1997, "genero": "Finanças", "tipoID": "OID" },
+  { "titulo": "O Homem Mais Rico da Babilônia", "autor": "George S. Clason", "ano": 2000, "genero": "Finanças", "tipoID": "LID" },
+  { "titulo": "Do Mil ao Milhão", "autor": "Thiago Nigro", "ano": 2018, "genero": "Finanças", "tipoID": "EID" },
+  { "titulo": "Investidor Inteligente", "autor": "Benjamin Graham", "ano": 2006, "genero": "Finanças", "tipoID": "OID" },
+  { "titulo": "Princípios", "autor": "Ray Dalio", "ano": 2017, "genero": "Finanças", "tipoID": "LID" },
+  { "titulo": "Sapiens: Uma Breve História da Humanidade", "autor": "Yuval Noah Harari", "ano": 2011, "genero": "História", "tipoID": "EID" },
+  { "titulo": "Homo Deus: Uma Breve História do Amanhã", "autor": "Yuval Noah Harari", "ano": 2015, "genero": "História", "tipoID": "OID" },
+  { "titulo": "21 Lições para o Século 21", "autor": "Yuval Noah Harari", "ano": 2018, "genero": "História", "tipoID": "LID" },
+  { "titulo": "Breves Respostas para Grandes Questões", "autor": "Stephen Hawking", "ano": 2018, "genero": "Ciência", "tipoID": "EID" },
+  { "titulo": "Uma Breve História do Tempo", "autor": "Stephen Hawking", "ano": 1998, "genero": "Ciência", "tipoID": "OID" },
+  { "titulo": "O Grande Projeto", "autor": "Stephen Hawking", "ano": 2010, "genero": "Ciência", "tipoID": "LID" },
+  { "titulo": "Cosmos", "autor": "Carl Sagan", "ano": 1996, "genero": "Ciência", "tipoID": "EID" },
+  { "titulo": "Pálido Ponto Azul", "autor": "Carl Sagan", "ano": 1994, "genero": "Ciência", "tipoID": "OID" },
+  { "titulo": "Contato", "autor": "Carl Sagan", "ano": 1997, "genero": "Ficção Científica", "tipoID": "LID" },
+  { "titulo": "Ensaio sobre a Cegueira", "autor": "José Saramago", "ano": 1995, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Todos os Nomes", "autor": "José Saramago", "ano": 1997, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "A Caverna", "autor": "José Saramago", "ano": 2000, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "O Homem Duplicado", "autor": "José Saramago", "ano": 2002, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "As Intermitências da Morte", "autor": "José Saramago", "ano": 2005, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "Caim", "autor": "José Saramago", "ano": 2009, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "Claraboia", "autor": "José Saramago", "ano": 2011, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Pequena Coreografia do Adeus", "autor": "Aline Bei", "ano": 2021, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "O Peso do Pássaro Morto", "autor": "Aline Bei", "ano": 2017, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "Canção para ninar menino grande", "autor": "Conceição Evaristo", "ano": 2018, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Olhos D’Água", "autor": "Conceição Evaristo", "ano": 2014, "genero": "Contos", "tipoID": "OID" },
+  { "titulo": "Ponciá Vicêncio", "autor": "Conceição Evaristo", "ano": 2003, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "Becos da Memória", "autor": "Conceição Evaristo", "ano": 2017, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Solitária", "autor": "Eliana Alves Cruz", "ano": 2022, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "Nada Digo de Ti, que em Ti não Veja", "autor": "Eliana Alves Cruz", "ano": 2016, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "Água de Barrela", "autor": "Eliana Alves Cruz", "ano": 2015, "genero": "Romance", "tipoID": "EID" },
+  { "titulo": "Flor de Gume", "autor": "Eliana Alves Cruz", "ano": 2019, "genero": "Romance", "tipoID": "OID" },
+  { "titulo": "Doutor Sono", "autor": "Stephen King", "ano": 2013, "genero": "Terror", "tipoID": "LID" },
+  { "titulo": "Mr. Mercedes", "autor": "Stephen King", "ano": 2014, "genero": "Suspense", "tipoID": "EID" },
+  { "titulo": "Achados e Perdidos", "autor": "Stephen King", "ano": 2015, "genero": "Suspense", "tipoID": "OID" },
+  { "titulo": "Último Turno", "autor": "Stephen King", "ano": 2016, "genero": "Suspense", "tipoID": "LID" },
+  { "titulo": "Outsider", "autor": "Stephen King", "ano": 2018, "genero": "Suspense", "tipoID": "EID" },
+  { "titulo": "Depois", "autor": "Stephen King", "ano": 2021, "genero": "Suspense", "tipoID": "OID" },
+  { "titulo": "Billy Summers", "autor": "Stephen King", "ano": 2021, "genero": "Suspense", "tipoID": "LID" },
+  { "titulo": "Holly", "autor": "Stephen King", "ano": 2023, "genero": "Suspense", "tipoID": "EID" },
+  { "titulo": "O Instituto", "autor": "Stephen King", "ano": 2019, "genero": "Suspense", "tipoID": "OID" },
+  { "titulo": "A Dança da Morte", "autor": "Stephen King", "ano": 2012, "genero": "Terror", "tipoID": "LID" },
+  { "titulo": "O Nome do Vento", "autor": "Patrick Rothfuss", "ano": 2007, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "O Temor do Sábio", "autor": "Patrick Rothfuss", "ano": 2011, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "A Guerra da Papoula", "autor": "R.F. Kuang", "ano": 2018, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "O Reino da Carne", "autor": "R.F. Kuang", "ano": 2019, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "Babel", "autor": "R.F. Kuang", "ano": 2022, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "Yellowface", "autor": "R.F. Kuang", "ano": 2023, "genero": "Romance", "tipoID": "LID" },
+  { "titulo": "Project Hail Mary", "autor": "Andy Weir", "ano": 2021, "genero": "Ficção Científica", "tipoID": "EID" },
+  { "titulo": "Perdido em Marte", "autor": "Andy Weir", "ano": 2011, "genero": "Ficção Científica", "tipoID": "OID" },
+  { "titulo": "Artemis", "autor": "Andy Weir", "ano": 2017, "genero": "Ficção Científica", "tipoID": "LID" },
+  { "titulo": "Klara and the Sun", "autor": "Kazuo Ishiguro", "ano": 2021, "genero": "Ficção Científica", "tipoID": "EID" },
+  { "titulo": "Nunca me Deixes", "autor": "Kazuo Ishiguro", "ano": 2005, "genero": "Ficção Científica", "tipoID": "OID" },
+  { "titulo": "O Gigante Enterrado", "autor": "Kazuo Ishiguro", "ano": 2015, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "Os Vestígios do Dia", "autor": "Kazuo Ishiguro", "ano": 1993, "genero": "Romance", "tipoID": "EID" },
+    { "titulo": "Harry Potter e a Câmara Secreta", "autor": "J.K. Rowling", "ano": 1998, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "Harry Potter e o Prisioneiro de Azkaban", "autor": "J.K. Rowling", "ano": 1999, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "Harry Potter e o Cálice de Fogo", "autor": "J.K. Rowling", "ano": 2000, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "Harry Potter e a Ordem da Fênix", "autor": "J.K. Rowling", "ano": 2003, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "Harry Potter e o Enigma do Príncipe", "autor": "J.K. Rowling", "ano": 2005, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "Harry Potter e as Relíquias da Morte", "autor": "J.K. Rowling", "ano": 2007, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "Animais Fantásticos e Onde Habitam", "autor": "J.K. Rowling", "ano": 2001, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "O Senhor dos Anéis: A Sociedade do Anel", "autor": "J.R.R. Tolkien", "ano": 2001, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "O Senhor dos Anéis: As Duas Torres", "autor": "J.R.R. Tolkien", "ano": 2002, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "O Senhor dos Anéis: O Retorno do Rei", "autor": "J.R.R. Tolkien", "ano": 2003, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "O Hobbit", "autor": "J.R.R. Tolkien", "ano": 2012, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "A Roda do Tempo: O Olho do Mundo", "autor": "Robert Jordan", "ano": 1990, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "A Roda do Tempo: A Grande Caçada", "autor": "Robert Jordan", "ano": 1990, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "A Roda do Tempo: O Dragão Renascido", "autor": "Robert Jordan", "ano": 1991, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "A Roda do Tempo: A Sombra em Ascensão", "autor": "Robert Jordan", "ano": 1992, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "A Roda do Tempo: As Chamas do Céu", "autor": "Robert Jordan", "ano": 1993, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "A Roda do Tempo: O Senhor do Caos", "autor": "Robert Jordan", "ano": 1994, "genero": "Fantasia", "tipoID": "EID" },
+  { "titulo": "A Roda do Tempo: Uma Coroa de Espadas", "autor": "Robert Jordan", "ano": 1996, "genero": "Fantasia", "tipoID": "OID" },
+  { "titulo": "A Roda do Tempo: O Caminho das Adagas", "autor": "Robert Jordan", "ano": 1998, "genero": "Fantasia", "tipoID": "LID" },
+  { "titulo": "A Roda do Tempo: Coração da Tempestade", "autor": "Robert Jordan", "ano": 2000, "genero": "Fantasia", "tipoID": "EID" },
+
+  { "titulo": "Jogos Vorazes", "autor": "Suzanne Collins", "ano": 2008, "genero": "Distopia", "tipoID": "OID" },
+  { "titulo": "Em Chamas", "autor": "Suzanne Collins", "ano": 2009, "genero": "Distopia", "tipoID": "LID" },
+  { "titulo": "A Esperança", "autor": "Suzanne Collins", "ano": 2010, "genero": "Distopia", "tipoID": "EID" },
+  { "titulo": "A Cantiga dos Pássaros e das Serpentes", "autor": "Suzanne Collins", "ano": 2020, "genero": "Distopia", "tipoID": "OID" },
+  { "titulo": "Divergente", "autor": "Veronica Roth", "ano": 2011, "genero": "Distopia", "tipoID": "LID" },
+  { "titulo": "Insurgente", "autor": "Veronica Roth", "ano": 2012, "genero": "Distopia", "tipoID": "EID" },
+  { "titulo": "Convergente", "autor": "Veronica Roth", "ano": 2013, "genero": "Distopia", "tipoID": "OID" },
+  { "titulo": "Quatro", "autor": "Veronica Roth", "ano": 2014, "genero": "Distopia", "tipoID": "LID" },
+
+  { "titulo": "A Seleção", "autor": "Kiera Cass", "ano": 2012, "genero": "Romance Juvenil", "tipoID": "EID" },
+  { "titulo": "A Elite", "autor": "Kiera Cass", "ano": 2013, "genero": "Romance Juvenil", "tipoID": "OID" },
+  { "titulo": "A Escolha", "autor": "Kiera Cass", "ano": 2014, "genero": "Romance Juvenil", "tipoID": "LID" },
+  { "titulo": "A Herdeira", "autor": "Kiera Cass", "ano": 2015, "genero": "Romance Juvenil", "tipoID": "EID" },
+  { "titulo": "A Coroa", "autor": "Kiera Cass", "ano": 2016, "genero": "Romance Juvenil", "tipoID": "OID" },
+
+  { "titulo": "Crepúsculo", "autor": "Stephenie Meyer", "ano": 2005, "genero": "Romance/Fantasia", "tipoID": "LID" },
+  { "titulo": "Lua Nova", "autor": "Stephenie Meyer", "ano": 2006, "genero": "Romance/Fantasia", "tipoID": "EID" },
+  { "titulo": "Eclipse", "autor": "Stephenie Meyer", "ano": 2007, "genero": "Romance/Fantasia", "tipoID": "OID" },
+  { "titulo": "Amanhecer", "autor": "Stephenie Meyer", "ano": 2008, "genero": "Romance/Fantasia", "tipoID": "LID" },
+  { "titulo": "Vida e Morte", "autor": "Stephenie Meyer", "ano": 2015, "genero": "Romance/Fantasia", "tipoID": "EID" },
+  { "titulo": "Sol da Meia-Noite", "autor": "Stephenie Meyer", "ano": 2020, "genero": "Romance/Fantasia", "tipoID": "OID" },
+
+  { "titulo": "Percy Jackson e o Ladrão de Raios", "autor": "Rick Riordan", "ano": 2005, "genero": "Fantasia Juvenil", "tipoID": "LID" },
+  { "titulo": "O Mar de Monstros", "autor": "Rick Riordan", "ano": 2006, "genero": "Fantasia Juvenil", "tipoID": "EID" },
+  { "titulo": "A Maldição do Titã", "autor": "Rick Riordan", "ano": 2007, "genero": "Fantasia Juvenil", "tipoID": "OID" },
+  { "titulo": "A Batalha do Labirinto", "autor": "Rick Riordan", "ano": 2008, "genero": "Fantasia Juvenil", "tipoID": "LID" },
+  { "titulo": "O Último Olimpiano", "autor": "Rick Riordan", "ano": 2009, "genero": "Fantasia Juvenil", "tipoID": "EID" }
+
+    ];
+
+    let paginaAtual = 1;
+    let itensPorPagina = 10;
+
+    function traduzirTipo(tipoID) {
+      switch (tipoID) {
+        case "LID": return { texto: "Leitura local", classe: "lid" };
+        case "EID": return { texto: "Disponível para empréstimo", classe: "eid" };
+        case "OID": return { texto: "Outros (consulta especial, doação...)", classe: "oid" };
+        default: return { texto: "Desconhecido", classe: "" };
+      }
+    }
+
+    function exibirLivros(lista) {
+      const container = document.getElementById('livros-container');
+      container.innerHTML = '';
+
+      const inicio = (paginaAtual - 1) * itensPorPagina;
+      const fim = inicio + itensPorPagina;
+      const pagina = lista.slice(inicio, fim);
+
+      if (pagina.length === 0) {
+        container.innerHTML = '<p>Nenhum livro encontrado.</p>';
+        return;
+      }
+
+      pagina.forEach(livro => {
+        const { texto, classe } = traduzirTipo(livro.tipoID);
+        const div = document.createElement('div');
+        div.classList.add('livro', classe);
+        div.innerHTML = `
+          <h3>${livro.titulo}</h3>
+          <p><strong>Autor:</strong> ${livro.autor}</p>
+          <p><strong>Ano:</strong> ${livro.ano}</p>
+          <p><strong>Gênero:</strong> ${livro.genero}</p>
+          <p class="tipo"><strong>Tipo:</strong> ${texto}</p>
+        `;
+        container.appendChild(div);
+      });
+
+      atualizarPaginacao(lista.length);
+    }
+
+    function atualizarPaginacao(totalItens) {
+      const paginacao = document.getElementById('paginacao');
+      paginacao.innerHTML = '';
+
+      const totalPaginas = Math.ceil(totalItens / itensPorPagina);
+      for (let i = 1; i <= totalPaginas; i++) {
+        const btn = document.createElement('button');
+        btn.textContent = i;
+        if (i === paginaAtual) btn.disabled = true;
+        btn.addEventListener('click', () => {
+          paginaAtual = i;
+          atualizarLista();
+        });
+        paginacao.appendChild(btn);
+      }
+    }
+
+    function filtrarLivros(termo, tiposSelecionados) {
+      termo = termo.toLowerCase();
+      return livros.filter(livro => {
+        if (!tiposSelecionados.includes(livro.tipoID)) return false;
+        const { texto } = traduzirTipo(livro.tipoID);
+        return (
+          livro.titulo.toLowerCase().includes(termo) ||
+          livro.autor.toLowerCase().includes(termo) ||
+          livro.genero.toLowerCase().includes(termo) ||
+          texto.toLowerCase().includes(termo)
+        );
+      });
+    }
+
+    function atualizarLista() {
+      const termo = document.getElementById('pesquisa').value.trim();
+      const checkboxes = document.querySelectorAll('#filtros-container input[type="checkbox"]');
+      const tiposSelecionados = Array.from(checkboxes).filter(chk => chk.checked).map(chk => chk.value);
+      const resultado = filtrarLivros(termo, tiposSelecionados);
+      exibirLivros(resultado);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      atualizarLista();
+      document.getElementById('pesquisa').addEventListener('input', () => { paginaAtual = 1; atualizarLista(); });
+      document.querySelectorAll('#filtros-container input[type="checkbox"]').forEach(chk => chk.addEventListener('change', () => { paginaAtual = 1; atualizarLista(); }));
+      document.getElementById('itensPorPagina').addEventListener('change', e => { itensPorPagina = parseInt(e.target.value); paginaAtual = 1; atualizarLista(); });
+    });
+  </script>
+</body>
+</html>
